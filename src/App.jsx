@@ -6,8 +6,12 @@ const IMAGES = import.meta.glob('../results/*.{png,jpg,jpeg,webp}', {
   query: '?url',
   import: 'default',
 });
+// In the built site, use page-relative URLs (./assets/…) so the prerendered HTML and the
+// browser agree, and images resolve wherever the site is hosted (e.g. /My-wardrobe/).
+const assetUrl = (url) =>
+  import.meta.env.DEV ? url : './' + url.slice(url.lastIndexOf('/assets/') + 1);
 const FILES = Object.fromEntries(
-  Object.entries(IMAGES).map(([p, url]) => [p.split('/').pop(), url]),
+  Object.entries(IMAGES).map(([p, url]) => [p.split('/').pop(), assetUrl(url)]),
 );
 
 const FIELDS = [
@@ -127,8 +131,9 @@ function Card({ item, editing, onEdit, onSave, onCancel, onOpen }) {
   );
 }
 
-export default function App() {
-  const [data, setData] = useState(null);
+export default function App({ initialData = null }) {
+  // initialData is passed on the hosted site, where the page is prerendered at build time.
+  const [data, setData] = useState(initialData);
   const [editing, setEditing] = useState(null);
   const [query, setQuery] = useState('');
   const [type, setType] = useState('');
@@ -136,6 +141,7 @@ export default function App() {
   const [open, setOpen] = useState(null);
 
   useEffect(() => {
+    if (initialData) return;
     // On this PC the dev server reads and writes wardrobe.json; the hosted site ships a read-only copy.
     const load = CAN_EDIT
       ? fetch('/api/wardrobe').then((r) => r.json())

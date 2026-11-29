@@ -6,3 +6,4 @@ dist
 /product-images/
 /*.jpg
 /*.png
+dist-ssr
